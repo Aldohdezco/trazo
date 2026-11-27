@@ -110,6 +110,7 @@
       <h1>Trazo</h1>
     </div>
     <div class="actions">
+      <button class="icon-btn" onclick={() => go({ name: 'tutorial' })} aria-label="Tutorial" title="Tutorial"><Icon name="tutorial" /></button>
       <button class="icon-btn" onclick={() => go({ name: 'fuentes' })} aria-label="Taller de fuentes" title="Taller de fuentes"><Icon name="letra" /></button>
       <button class="icon-btn" onclick={() => go({ name: 'papelera' })} aria-label="Papelera" title="Papelera"><Icon name="basura" /></button>
       <button class="icon-btn" onclick={onsettings} aria-label="Ajustes" title="Ajustes"><Icon name="ajustes" /></button>

@@ -13,6 +13,7 @@
   import FontStudio from './components/FontStudio.svelte'
   import SplitView from './components/SplitView.svelte'
   import Tooltip from './components/Tooltip.svelte'
+  import Tutorial from './components/Tutorial.svelte'
 
   initApp().then(() => requestPersistence())
 
@@ -56,6 +57,8 @@
     {#key app.route.a + app.route.b}
       <SplitView a={app.route.a} b={app.route.b} />
     {/key}
+  {:else if app.route.name === 'tutorial'}
+    <Tutorial />
   {:else if app.route.name === 'fuentes'}
     <FontStudio />
   {:else if app.route.name === 'fuente'}

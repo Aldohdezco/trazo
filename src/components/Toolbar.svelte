@@ -13,7 +13,15 @@
     onimage,
     onstickers,
     ondeco,
-  }: { opts: ToolOptions; onimage: () => void; onstickers: () => void; ondeco: () => void } = $props()
+    only,
+  }: {
+    opts: ToolOptions
+    onimage?: () => void
+    onstickers?: () => void
+    ondeco?: () => void
+    /** Tutorial: solo se muestran estas herramientas (y no los botones de agregar). */
+    only?: (Tool | 'lapices')[]
+  } = $props()
 
   /** 'lapices' es el estuche: abre el último lápiz usado. */
   const TOOLS: { id: Tool | 'lapices'; label: string; key: string }[] = [
@@ -209,7 +217,7 @@
   </div>
 
   <div class="tools" role="toolbar" aria-label="Herramientas">
-    {#each TOOLS as t (t.id)}
+    {#each only ? TOOLS.filter((t) => only.includes(t.id)) : TOOLS as t (t.id)}
       <button class="icon-btn tool" class:active={isActive(t.id)} onclick={() => setTool(t.id)} aria-label={t.label} aria-pressed={isActive(t.id)} title="{t.label} ({t.key})">
         <Icon name={t.id === 'lapices' ? opts.lastPen : t.id} />
         {#if t.id === 'lapices' || t.id === 'marcador' || t.id === 'magica' || t.id === 'resaltador'}
@@ -217,10 +225,12 @@
         {/if}
       </button>
     {/each}
+    {#if !only}
     <span class="sep"></span>
     <button class="icon-btn tool" onclick={ondeco} aria-label="Nota decorada" title="Nota decorada"><Icon name="nota" /></button>
     <button class="icon-btn tool" onclick={onstickers} aria-label="Stickers" title="Stickers"><Icon name="sticker" /></button>
     <button class="icon-btn tool" onclick={onimage} aria-label="Agregar imagen o PDF" title="Agregar imagen o PDF"><Icon name="imagen" /></button>
+    {/if}
   </div>
 </div>
 

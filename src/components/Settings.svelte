@@ -320,6 +320,18 @@
         </section>
       {:else}
         <section>
+          <h3>Aprender a usar Trazo</h3>
+          <div class="row">
+            <button
+              class="btn"
+              onclick={() => {
+                onclose()
+                go({ name: 'tutorial' })
+              }}><Icon name="tutorial" size={20} /> Abrir el tutorial</button
+            >
+          </div>
+        </section>
+        <section>
           <h3>Ayuditas</h3>
           {@render toggle('ayudas', 'Mostrar ayuditas', 'Al pasar el mouse o el lápiz sobre un botón (o al dejarlo presionado con el dedo) aparece qué es y para qué sirve.', '💡')}
         </section>

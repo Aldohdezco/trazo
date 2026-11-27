@@ -30,6 +30,8 @@ async function newNote(page: Page) {
 }
 
 test('marcatextos mágico: fondo, subrayado, marco y contorno sobre letra a mano', async ({ page }, info) => {
+  // Muchos trazos y el contorno de letras: con todo en paralelo tarda.
+  test.slow()
   const b = await newNote(page)
   const at = (x: number, y: number): [number, number] => [b.x + x, b.y + y]
 

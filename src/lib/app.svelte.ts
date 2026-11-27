@@ -12,6 +12,7 @@ export type Route =
   | { name: 'fuentes' }
   | { name: 'fuente'; id: string }
   | { name: 'dividida'; a: string; b: string }
+  | { name: 'tutorial' }
 
 function parseHash(): Route {
   const [, kind, id, id2] = location.hash.split('/')
@@ -19,6 +20,7 @@ function parseHash(): Route {
   if (kind === 'nota' && id) return { name: 'nota', id }
   if (kind === 'papelera') return { name: 'papelera' }
   if (kind === 'fuentes') return { name: 'fuentes' }
+  if (kind === 'tutorial') return { name: 'tutorial' }
   if (kind === 'fuente' && id) return { name: 'fuente', id }
   if (kind === 'dividida' && id && id2) return { name: 'dividida', a: id, b: id2 }
   return { name: 'estante' }
@@ -34,6 +36,8 @@ export function routeHash(r: Route): string {
       return '#/papelera'
     case 'fuentes':
       return '#/fuentes'
+    case 'tutorial':
+      return '#/tutorial'
     case 'fuente':
       return `#/fuente/${r.id}`
     case 'dividida':

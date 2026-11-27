@@ -555,6 +555,11 @@ export class Engine {
     return [e.clientX - r.left, e.clientY - r.top]
   }
 
+  /** Un toque con mucha superficie es la palma (o el costado de la mano), no un dedo ni un lápiz. */
+  private isPalm(e: PointerEvent): boolean {
+    return e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) >= 60
+  }
+
   private touchPoints(): [number, number][] {
     return [...this.pointers.values()].filter((p) => p.type === 'touch').map((p) => [p.x, p.y])
   }
@@ -566,6 +571,23 @@ export class Engine {
     e.preventDefault()
     this.cb.pointerDown?.()
     const [sx, sy] = this.local(e)
+    // La palma apoyada no cuenta: ni dibuja ni hace zoom ni corta el trazo.
+    if (this.isPalm(e)) {
+      this.pointers.set(e.pointerId, { x: sx, y: sy, type: 'palm' })
+      return
+    }
+    const g0 = this.gesture
+    // Ya se está dibujando (un lápiz genérico cuenta como dedo): un segundo toque es la mano
+    // apoyada, no un pellizco, y se ignora para que el trazo no se corte.
+    if (
+      e.pointerType === 'touch' &&
+      g0.kind === 'draw' &&
+      g0.pointerId !== e.pointerId &&
+      (performance.now() - g0.start > 250 || g0.points.length > 24 || this.pointers.get(g0.pointerId)?.type !== 'touch')
+    ) {
+      this.pointers.set(e.pointerId, { x: sx, y: sy, type: 'palm' })
+      return
+    }
     this.pointers.set(e.pointerId, { x: sx, y: sy, type: e.pointerType })
     try {
       this.container.setPointerCapture(e.pointerId)
@@ -584,10 +606,6 @@ export class Engine {
           this.multiTap.fingers = Math.max(this.multiTap.fingers, touches.length)
           this.multiTap.starts.set(e.pointerId, [sx, sy])
         }
-        const g = this.gesture
-        // Un trazo largo no se cancela por un roce de la palma.
-        const busy = g.kind === 'draw' && (performance.now() - g.start > 300 || g.points.length > 30) && this.pointers.get(g.pointerId)?.type !== 'touch'
-        if (busy) return
         this.cancelGesture()
         const [a, b] = touches
         const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
@@ -725,6 +743,18 @@ export class Engine {
     if (p) {
       p.x = sx
       p.y = sy
+      if (p.type === 'palm') return
+      // Un toque que empezó chiquito y se hizo grande era la palma: lo que haya pintado no cuenta.
+      if (p.type === 'touch' && this.isPalm(e)) {
+        p.type = 'palm'
+        const g = this.gesture
+        if (g.kind === 'draw' && g.pointerId === e.pointerId) {
+          clearTimeout(this.holdTimer)
+          this.gesture = { kind: 'none' }
+          this.requestRender(true, true)
+        }
+        return
+      }
     }
     const g = this.gesture
 
@@ -757,8 +787,11 @@ export class Engine {
         return
       }
       case 'draw': {
-        // Ya se convirtió en figura: lo que siga moviéndose no cuenta.
-        if (g.snapped) return
+        if (g.snapped) {
+          // Se quedó quieto un momento pero siguió dibujando: no era figura, sigue el trazo normal.
+          if (Math.hypot(sx - this.holdAnchor[0], sy - this.holdAnchor[1]) < 10) return
+          g.snapped = null
+        }
         if (Math.hypot(sx - this.holdAnchor[0], sy - this.holdAnchor[1]) > 6) this.armHold(sx, sy)
         const events = e.getCoalescedEvents?.() ?? [e]
         const minDist = 0.6 / this.view.zoom
@@ -861,7 +894,8 @@ export class Engine {
     if (g.kind === 'none' || ('pointerId' in g && g.pointerId !== e.pointerId)) return
     this.gesture = { kind: 'none' }
     clearTimeout(this.holdTimer)
-    if (cancelled) {
+    // Si el navegador corta el trazo a la mitad, se queda lo que ya se dibujó.
+    if (cancelled && !(g.kind === 'draw' && !g.snapped && g.points.length > 6)) {
       this.revert(g)
       this.requestRender(true, true)
       return

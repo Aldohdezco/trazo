@@ -2,8 +2,11 @@ import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// En Vercel la app vive en la raíz del dominio; en GitHub Pages, dentro de /trazo/.
+const base = process.env.BASE_PATH ?? (process.env.VERCEL ? '/' : '/trazo/')
+
 export default defineConfig({
-  base: '/trazo/',
+  base,
   plugins: [
     svelte(),
     VitePWA({
@@ -18,8 +21,8 @@ export default defineConfig({
         background_color: '#fdf6ee',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/trazo/',
-        scope: '/trazo/',
+        start_url: base,
+        scope: base,
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
