@@ -190,6 +190,10 @@ export class Engine {
     on('pointermove', (e) => this.onMove(e))
     on('pointerup', (e) => this.onUp(e))
     on('pointercancel', (e) => this.onUp(e, true))
+    // Algunos lápices (sobre todo en Android) pierden la captura sin mandar «pointerup».
+    on('lostpointercapture', (e) => {
+      if (this.pointers.has(e.pointerId)) this.onUp(e)
+    })
     on('pointerleave', () => {
       this.hover = null
       this.requestRender(false, true)
@@ -555,6 +559,26 @@ export class Engine {
     return [e.clientX - r.left, e.clientY - r.top]
   }
 
+  /**
+   * Si el aviso de «se levantó» de un toque anterior nunca llegó, la hoja se quedaba esperándolo
+   * y ya no dibujaba nada. Al bajar un lápiz (solo hay uno) o un primer dedo, lo viejo se da por
+   * terminado: lo que se estaba dibujando se guarda y todo vuelve a responder.
+   */
+  private dropStale(e: PointerEvent) {
+    const firstTouch = e.pointerType === 'touch' && e.isPrimary
+    const stale = [...this.pointers].filter(
+      ([id, p]) => id !== e.pointerId && (firstTouch ? p.type === 'touch' || p.type === 'palm' : e.pointerType !== 'touch' && p.type === e.pointerType),
+    )
+    if (!stale.length) return
+    // Que cerrar lo viejo no cuente como toque de dos dedos (deshacer).
+    if (firstTouch) this.multiTap = null
+    const g = this.gesture
+    const owner = 'pointerId' in g ? g.pointerId : null
+    for (const [id] of stale) if (id !== owner) this.pointers.delete(id)
+    if (owner !== null && stale.some(([id]) => id === owner)) this.onUp({ pointerId: owner } as PointerEvent)
+    if (firstTouch && (this.gesture.kind === 'pinch' || this.gesture.kind === 'ignore')) this.gesture = { kind: 'none' }
+  }
+
   /** Un toque con mucha superficie es la palma (o el costado de la mano), no un dedo ni un lápiz. */
   private isPalm(e: PointerEvent): boolean {
     return e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) >= 60
@@ -570,6 +594,7 @@ export class Engine {
     // Evita que el toque le quite el foco al texto que se acaba de abrir.
     e.preventDefault()
     this.cb.pointerDown?.()
+    this.dropStale(e)
     const [sx, sy] = this.local(e)
     // La palma apoyada no cuenta: ni dibuja ni hace zoom ni corta el trazo.
     if (this.isPalm(e)) {

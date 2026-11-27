@@ -109,3 +109,33 @@ test('tutorial: lección, explicación y práctica con la herramienta', async ({
   await expect(page.getByRole('heading', { name: 'Borrador', level: 2 })).toBeVisible()
   await expect(page.getByText('1 de 11')).toBeVisible()
 })
+
+for (const kind of ['pen', 'touch'] as const) {
+  test(`si se pierde el «levantar» del ${kind === 'pen' ? 'lápiz' : 'dedo o lápiz genérico'}, la hoja sigue dibujando`, async ({ page }) => {
+    const b = await newNote(page)
+    await page.evaluate(
+      async ({ x, y, kind }) => {
+        const target = document.querySelector('.stage canvas:last-of-type')!
+        const fire = (type: string, id: number, px: number, py: number) =>
+          target.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: kind, clientX: px, clientY: py, width: 4, height: 4, pressure: 0.5, bubbles: true, isPrimary: true }))
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+        // Primer trazo: nunca llega el pointerup (como cuando el lápiz se sale de la pantalla).
+        fire('pointerdown', 11, x, y)
+        for (let i = 1; i <= 15; i++) {
+          fire('pointermove', 11, x + i * 8, y)
+          await wait(15)
+        }
+        await wait(400)
+        // Siguiente trazo, con otro número de puntero.
+        fire('pointerdown', 12, x, y + 100)
+        for (let i = 1; i <= 15; i++) {
+          fire('pointermove', 12, x + i * 8, y + 100 + Math.sin(i) * 10)
+          await wait(15)
+        }
+        fire('pointerup', 12, x + 120, y + 100)
+      },
+      { x: b.x + 100, y: b.y + 150, kind },
+    )
+    await expect.poll(async () => (await elements(page)).filter((e) => e.type === 'stroke').length).toBe(2)
+  })
+}
